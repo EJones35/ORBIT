@@ -24,7 +24,17 @@ async function test(){try{state.system=await api("/api/status");setConnection(tr
 async function refreshSystem(){try{const s=await api("/api/system");state.system=s;$("#sys-host").textContent=s.hostName;$("#sys-os").textContent=s.os;$("#sys-cpu").textContent=s.processorCount;$("#sys-memory").textContent=s.memoryTotalGb+" GB";$("#service-status").textContent="RUNNING";$("#service-status").className="pill online";$("#service-detail").textContent="Companion online · "+s.machineName;setConnection(true);}catch(e){$("#service-status").textContent="OFFLINE";$("#service-status").className="pill offline";$("#service-detail").textContent=e.message;setConnection(false);}}
 function renderActions(){
  const host=$("#action-list");if(!host)return;
- host.innerHTML=actions.length?actions.map((a,i)=>'<article class="action-card"><div class="action-icon">'+(a.type==="app"?"▶":a.type==="file"?"▤":"▰")+'</div><div class="action-info"><h3>'+escapeHtml(a.name)+'</h3><p>'+escapeHtml(a.description||a.target)+'</p><small>'+escapeHtml(a.type.toUpperCase())+' · '+escapeHtml(a.target)+'</small></div><div class="action-buttons"><button class="quiet" data-copy="'+escapeHtml(a.id)+'">Copy path</button><button class="quiet" data-edit="'+escapeHtml(a.id)+'">Edit</button><button class="quiet danger" data-delete="'+escapeHtml(a.id)+'" aria-label="Delete '+escapeHtml(a.name)+'">×</button></div></article>').join(""):'<div class="panel empty"><h2>No actions yet</h2><p>Add your first shortcut using the button above.</p></div>';
+ host.innerHTML=actions.length?actions.map((a,i)=>'<article class="action-card"><div class="action-icon">'+(a.type==="app"?"▶":a.type==="file"?"▤":"▰")+'</div><div class="action-info"><h3>'+escapeHtml(a.name)+'</h3><p>'+escapeHtml(a.description||a.target)+'</p><small>'+escapeHtml(a.type.toUpperCase())+' · '+escapeHtml(a.target)+'</small></div><div class="action-buttons"><button class="primary action-run" data-run="'+escapeHtml(a.id)+'">Run</button><button class="quiet" data-copy="'+escapeHtml(a.id)+'">Copy path</button><button class="quiet" data-edit="'+escapeHtml(a.id)+'">Edit</button><button class="quiet danger" data-delete="'+escapeHtml(a.id)+'" aria-label="Delete '+escapeHtml(a.name)+'">×</button></div></article>').join(""):'<div class="panel empty"><h2>No actions yet</h2><p>Add your first shortcut using the button above.</p></div>';
+}
+async function executeAction(action,button){
+ if(!["app","folder","file"].includes(action.type)){toast("Unsupported action type.");return;}
+ if(!confirm("Run ?"+action.name+"? on your Windows PC?"))return;
+ button.disabled=true;button.textContent="Starting?";
+ try{const r=await fetch(state.url.replace(/\/$/,"")+"/api/actions/execute",{method:"POST",headers:{"Authorization":"Bearer "+state.token,"Content-Type":"application/json"},body:JSON.stringify({type:action.type,target:action.target})});const data=await r.json().catch(()=>({}));
+ if(!r.ok)throw Error(data.detail||data.error||"PC returned HTTP "+r.status);
+ toast("Started on Windows PC.");button.textContent="Run ?";
+ }catch(e){toast(e.message||"Could not run action.");button.textContent="Run ?";}
+ finally{button.disabled=false;}
 }
 function openEditor(id=null){
  editingId=id;const a=id?actions.find(x=>x.id===id):null;
@@ -34,6 +44,7 @@ function openEditor(id=null){
 }
 function closeEditor(){$("#action-editor").hidden=true;editingId=null;}
 $("#action-list").addEventListener("click",async e=>{
+ const run=e.target.closest("[data-run]");if(run){const a=actions.find(x=>x.id===run.dataset.run);if(a)executeAction(a,run);}
  const copy=e.target.closest("[data-copy]");if(copy){const a=actions.find(x=>x.id===copy.dataset.copy);if(a){try{await navigator.clipboard.writeText(a.target);toast("Target path copied.");}catch{toast("Clipboard unavailable.");}}}
  const edit=e.target.closest("[data-edit]");if(edit)openEditor(edit.dataset.edit);
  const del=e.target.closest("[data-delete]");if(del){const a=actions.find(x=>x.id===del.dataset.delete);if(a&&confirm("Delete “"+a.name+"”?")){actions=actions.filter(x=>x.id!==a.id);saveActions();toast("Action deleted.");}}
