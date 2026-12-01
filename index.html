@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080d16"><meta name="description" content="ORBIT personal system control surface">
+<link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./assets/orbit.svg"><link rel="stylesheet" href="./styles.css">
+<title>ORBIT</title>
+</head>
+<body>
+<header class="topbar"><a class="brand" href="#home"><span class="mark">O</span> ORBIT</a><div class="top-status"><i></i><span id="connection-label">LOCAL MODE</span><time id="clock">--:--</time></div></header>
+<div class="layout">
+<aside class="sidebar"><div class="side-label">WORKSPACE</div><nav id="navigation">
+<button class="nav-item active" data-page="home"><b>⌂</b>Home</button><button class="nav-item" data-page="actions"><b>⌘</b>Actions</button><button class="nav-item" data-page="system"><b>▦</b>System</button><button class="nav-item" data-page="media"><b>♫</b>Media</button><button class="nav-item" data-page="empty-epsilon"><b>✧</b>EmptyEpsilon</button><button class="nav-item" data-page="settings"><b>⚙</b>Settings</button>
+</nav><div class="side-footer"><i></i> PERSONAL CONTROL SYSTEM<small>FOUNDATION 0.1.0</small></div></aside>
+<main id="main">
+<section class="page active" id="page-home"><div class="page-heading"><div><div class="eyebrow">OVERVIEW / 01</div><h1>Command centre</h1><p>Your devices, at a glance.</p></div><span class="date-chip" id="date-label">--</span></div>
+<div class="widget-grid">
+<article class="widget hero"><div class="eyebrow">ORBIT SYSTEM</div><h2>Everything<br><span>within reach.</span></h2><p>One interface for your PC, media and EmptyEpsilon setup.</p><div class="orbit"><i></i></div></article>
+<article class="widget"><div class="widget-head">WINDOWS COMPANION <span class="pill" id="pc-status">NOT CONNECTED</span></div><div class="metric" id="pc-name">—</div><p id="pc-detail">Pair a Windows PC in Settings.</p><button class="quiet" data-go="settings">Configure connection ↗</button></article>
+<article class="widget"><div class="widget-head">LOCAL TIME <span class="accent">◷</span></div><div class="metric" id="time-metric">--:--</div><p id="time-detail">Waiting for clock</p></article>
+<article class="widget"><div class="widget-head">QUICK ACCESS</div><div class="quick"><button data-go="actions">Actions <b>↗</b></button><button data-go="system">System <b>↗</b></button><button data-go="empty-epsilon">EmptyEpsilon <b>↗</b></button></div></article>
+</div><p class="note">Foundation build · Local settings are saved on this device.</p></section>
+<section class="page" id="page-actions"><div class="page-heading"><div><div class="eyebrow">CONTROL / 02</div><h1>Actions</h1><p>Remote actions will appear here as the Windows user-agent is completed.</p></div></div><div class="panel empty"><div class="symbol">⌘</div><h2>Action bridge pending</h2><p>The first foundation build establishes secure pairing and system telemetry. Interactive desktop actions are being kept separate from the boot-time service so they can run visibly in your signed-in Windows session.</p></div></section>
+<section class="page" id="page-system"><div class="page-heading"><div><div class="eyebrow">DEVICE / 03</div><h1>System</h1><p>Live information from your Windows companion.</p></div><button class="quiet" id="refresh">Refresh ↻</button></div><div class="stats"><article class="panel"><small>HOSTNAME</small><strong id="sys-host">—</strong></article><article class="panel"><small>OPERATING SYSTEM</small><strong id="sys-os">—</strong></article><article class="panel"><small>PROCESSORS</small><strong id="sys-cpu">—</strong></article><article class="panel"><small>MEMORY</small><strong id="sys-memory">—</strong></article></div><div class="panel"><div class="widget-head">COMPANION SERVICE <span class="pill" id="service-status">UNKNOWN</span></div><p id="service-detail">Connect a Windows PC to retrieve system information.</p></div></section>
+<section class="page" id="page-media"><div class="page-heading"><div><div class="eyebrow">ENTERTAINMENT / 04</div><h1>Media</h1><p>Control playback on your Windows PC.</p></div></div><div class="panel empty"><div class="symbol">♫</div><h2>Media adapter pending</h2><p>This section is reserved for Windows media-session controls. It will be enabled once the desktop-session agent is added.</p></div></section>
+<section class="page" id="page-empty-epsilon"><div class="page-heading"><div><div class="eyebrow">FLEET SYSTEMS / 05</div><h1>EmptyEpsilon</h1><p>Mission systems and server connections.</p></div></div><div class="panel empty"><div class="symbol">✧</div><h2>No EE server connected</h2><p>The next integration stage will connect to your EmptyEpsilon server files and APIs, with separate read-only and authenticated control permissions.</p></div></section>
+<section class="page" id="page-settings"><div class="page-heading"><div><div class="eyebrow">CONFIGURATION / 06</div><h1>Settings</h1><p>Pair your PC and configure this interface.</p></div></div><div class="settings-grid">
+<form class="panel" id="connection-form"><div class="widget-head"><h2>Windows connection</h2><span class="pill" id="settings-status">NOT PAIRED</span></div><label>Companion address<input id="api-url" type="url" placeholder="http://100.x.y.z:8765"></label><label>Pairing token<input id="api-token" type="password" placeholder="Token from Windows PC" autocomplete="off"></label><div class="form-actions"><button class="primary" type="submit">Save and test connection</button><button class="quiet" type="button" id="disconnect">Disconnect</button></div><p class="hint">Use the PC's Tailscale IP. Do not expose this service to the public internet.</p><p id="message" class="message" role="status"></p></form>
+<div class="panel"><div class="widget-head"><h2>Interface</h2></div><label class="toggle">Compact navigation <input id="compact" type="checkbox"></label><label class="toggle">24-hour clock <input id="clock24" type="checkbox" checked></label><p class="hint">Preferences are stored locally in this browser.</p></div>
+</div></section>
+</main></div><div id="toast" class="toast" role="status"></div><script src="./app.js" defer></script>
+</body></html>

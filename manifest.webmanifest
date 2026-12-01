@@ -1,0 +1,1 @@
+{"name":"ORBIT Control","short_name":"ORBIT","description":"Personal system control surface","start_url":"./","scope":"./","display":"standalone","orientation":"any","background_color":"#080d16","theme_color":"#080d16","icons":[{"src":"./assets/orbit.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]}
