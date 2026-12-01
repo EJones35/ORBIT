@@ -1,0 +1,8 @@
+name = "orbit-relay"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[[kv_namespaces]]
+binding = "ORBIT_TUNNELS"
+id = "43b11a1cd8894a648634be612357b333"

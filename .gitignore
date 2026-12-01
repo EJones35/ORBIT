@@ -1,5 +1,7 @@
-**/bin/
-**/obj/
-.vs/
+# Local development
+.DS_Store
 *.user
 *.suo
+bin/
+obj/
+.secrets/

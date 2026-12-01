@@ -1,33 +1,51 @@
 # ORBIT setup
 
 ## Publish the iPhone app
-Open repository Settings → Pages and choose GitHub Actions as the deployment source. When deployment completes, open the Pages URL on the iPhone in Safari and use Share → Add to Home Screen. The interface is cached for offline use; offline mode does not make the Windows PC reachable.
+
+The GitHub Pages site is published at https://ejones35.github.io/ORBIT/. Open it on the iPhone in Safari and use Share → Add to Home Screen. Offline mode does not make the Windows PC reachable.
+
+## Configure the Cloudflare relay (one time)
+
+On the Windows PC, open PowerShell at the repository root and run:
+
+    Set-ExecutionPolicy -Scope Process Bypass
+    .\cloudflare\Setup-Cloudflare.ps1
+
+This uses your existing Cloudflare account and the `scratchdb.workers.dev` subdomain. It creates a dedicated KV namespace and deploys a separate Worker named `orbit-relay`; it does not modify the existing JARVIS Worker or its D1 database. If Wrangler is not authenticated, run `npx wrangler login` and repeat the setup script.
+
+The script creates a private registration secret in the local `.secrets` folder (ignored by Git), deploys the Worker, and stores the matching secret in Cloudflare. Do not share or commit that file.
 
 ## Install the Windows companion
+
 Install the .NET 10 SDK. In an elevated PowerShell terminal at the repository root, run:
 
     Set-ExecutionPolicy -Scope Process Bypass
     .\windows\Install-ORBIT.ps1
 
-The installer publishes a self-contained executable and registers ORBIT Companion as an automatic Windows service. It starts during boot, before sign-in. A random pairing token is created in C:\ProgramData\ORBIT\config.json. Keep it secret.
+The installer downloads the Cloudflare Tunnel client, publishes the self-contained companion and registers ORBIT Companion as an automatic Windows service. It creates a random pairing token in C:\ProgramData\ORBIT\config.json and prints it at the end. Keep it secret.
 
-## Enable private HTTPS access
-Install Tailscale on the Windows PC and iPhone, then sign in to the same tailnet on both. In an Administrator PowerShell terminal on the PC, run:
+The service listens only on 127.0.0.1:8765. It starts a Cloudflare Quick Tunnel to that local endpoint, detects the generated HTTPS URL and securely registers it with the ORBIT relay. The stable relay address is https://orbit-relay.scratchdb.workers.dev.
 
-    tailscale serve --bg 8765
+## Pair the iPhone
 
-Tailscale Serve proxies HTTPS traffic from your private tailnet to the companion's loopback-only HTTP endpoint. It provisions a TLS certificate for the PC's MagicDNS name and runs in the background, surviving reboots and Tailscale restarts. If prompted, enable HTTPS certificates for your tailnet. See the official Tailscale Serve documentation: https://tailscale.com/docs/reference/tailscale-cli/serve
-
-The command prints a URL like https://your-pc.your-tailnet.ts.net. In ORBIT → Settings, enter that HTTPS URL and the pairing token, then tap Save and test connection. Do not use the raw http://100.x.y.z:8765 address from the iPhone; the HTTPS PWA requires a secure API endpoint.
+Open https://ejones35.github.io/ORBIT/ on the iPhone and add it to the Home Screen. In ORBIT → Settings, keep the pre-filled relay address, enter the pairing token printed by the installer, and tap Save and test connection.
 
 ## Keeping it available
-The companion starts automatically at boot. Tailscale Serve is configured in background mode and resumes after reboots. Keep the PC plugged in, connected to the internet and awake. The display may turn off, but the PC itself must not sleep or hibernate. In Windows Settings → System → Power & battery → Screen and sleep, set the plugged-in sleep timeout to Never. Closing a laptop lid can still trigger sleep.
 
-A Windows service cannot run while the computer is powered off. A small always-on Windows PC is more suitable than a laptop that is regularly carried around.
+The companion service starts automatically at boot, before sign-in. Keep the PC powered on, connected to the internet and awake. The display may turn off, but the PC itself must not sleep or hibernate. Set the plugged-in sleep timeout to Never in Windows Settings → System → Power & battery → Screen and sleep.
 
-## Security and current limitations
-- The companion listens only on 127.0.0.1; Tailscale Serve is the private HTTPS entry point.
-- The API uses bearer-token authentication. Do not share the token.
-- The PWA stores the token in this browser's local storage. Use it only on your own trusted iPhone.
-- This foundation exposes health and read-only system telemetry. Desktop actions and media controls need a separate signed-in user-session agent, so visible apps are not launched from the boot-time service.
-- EmptyEpsilon server discovery and authenticated controls are planned for the next stage.
+A Windows service cannot run while the computer is powered off. A laptop that sleeps or is regularly carried around cannot provide continuous access.
+
+## Security and limitations
+
+- The companion listens only on 127.0.0.1; it is never exposed directly on the local network.
+- Tunnel registration requires a separate long random secret. API requests still require the pairing bearer token.
+- The Worker only accepts Cloudflare Quick Tunnel hostnames for registration and only proxies /api/ paths.
+- The PWA stores the pairing token in this browser's local storage. Use it only on your own trusted iPhone.
+- Quick Tunnels are temporary and intended for development/testing. The Windows service automatically restarts them and updates the stable relay, but Cloudflare does not provide an uptime guarantee for Quick Tunnels.
+- This foundation exposes health and read-only system telemetry. Desktop actions and media controls need a separate signed-in user-session agent.
+- EmptyEpsilon server discovery and authenticated controls are planned for a later stage.
+
+## Updating or uninstalling
+
+Pull the latest repository changes and rerun `windows\Install-ORBIT.ps1` as Administrator to update the companion. Use `windows\Uninstall-ORBIT.ps1` as Administrator to remove the Windows service. The separate Cloudflare Worker and KV namespace remain in your Cloudflare account until you remove them there.

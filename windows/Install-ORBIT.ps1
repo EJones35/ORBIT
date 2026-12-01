@@ -5,17 +5,41 @@ $Project = Join-Path $Root "ORBIT.Companion"
 $Install = Join-Path $env:ProgramFiles "ORBIT"
 $Data = Join-Path $env:ProgramData "ORBIT"
 $Service = "ORBITCompanion"
+$RelaySecretFile = Join-Path (Split-Path -Parent $Root) ".secrets\orbit-registration-secret.txt"
+$RelayUrl = "https://orbit-relay.scratchdb.workers.dev"
+
 Write-Host "ORBIT Windows companion installer" -ForegroundColor Cyan
-if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) { throw ".NET 10 SDK is required. Install it from https://dotnet.microsoft.com/download/dotnet/10.0 and rerun." }
-if (-not (dotnet --list-sdks | Select-String "^10\.")) { throw ".NET 10 SDK was not found. Install .NET 10 SDK and rerun." }
+if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) { throw ".NET 10 SDK is required." }
+if (-not (dotnet --list-sdks | Select-String "^10\.")) { throw ".NET 10 SDK was not found." }
+if (-not (Test-Path $RelaySecretFile)) { throw "Run cloudflare\Setup-Cloudflare.ps1 first; the relay secret is missing." }
+$registrationSecret = (Get-Content $RelaySecretFile -Raw).Trim()
+if ($registrationSecret.Length -lt 32) { throw "The relay registration secret is invalid." }
+
 New-Item -ItemType Directory -Force -Path $Install,$Data | Out-Null
 $configPath = Join-Path $Data "config.json"
-if (-not (Test-Path $configPath)) {
+$existing = if (Test-Path $configPath) { Get-Content $configPath -Raw | ConvertFrom-Json } else { $null }
+if (-not $existing -or [string]::IsNullOrWhiteSpace($existing.token)) {
     $bytes = New-Object byte[] 32
-    [Security.Cryptography.RandomNumberGenerator]::Fill($bytes)
-    $token = [Convert]::ToBase64String($bytes).TrimEnd('=').Replace('+','-').Replace('/','_')
-    @{ token=$token; listenUrl="http://127.0.0.1:8765" } | ConvertTo-Json | Set-Content -Encoding UTF8 $configPath
+    $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
+    $rng.GetBytes($bytes)
+    $rng.Dispose()
+    $pairingToken = [Convert]::ToBase64String($bytes).TrimEnd('=').Replace('+','-').Replace('/','_')
+} else { $pairingToken = $existing.token }
+
+$cloudflared = Join-Path $Install "cloudflared.exe"
+if (-not (Test-Path $cloudflared)) {
+    Write-Host "Downloading Cloudflare Tunnel client..."
+    Invoke-WebRequest -Uri "https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-windows-amd64.exe" -OutFile $cloudflared
 }
+@{
+    token = $pairingToken
+    listenUrl = "http://127.0.0.1:8765"
+    relayUrl = $RelayUrl
+    registrationSecret = $registrationSecret
+    cloudflaredPath = $cloudflared
+} | ConvertTo-Json | Set-Content -Encoding UTF8 $configPath
+icacls $configPath /inheritance:r /grant:r "SYSTEM:F" "Administrators:F" | Out-Null
+
 Write-Host "Publishing self-contained Windows companion..."
 dotnet publish $Project -c Release -r win-x64 --self-contained true -o $Install
 if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed." }
@@ -25,16 +49,12 @@ if (Get-Service $Service -ErrorAction SilentlyContinue) {
     Start-Sleep -Seconds 2
 }
 $binaryPath = '"' + (Join-Path $Install "ORBIT.Companion.exe") + '"'
-New-Service -Name $Service -BinaryPathName $binaryPath -DisplayName "ORBIT Companion" -Description "ORBIT private device companion" -StartupType Automatic
+New-Service -Name $Service -BinaryPathName $binaryPath -DisplayName "ORBIT Companion" -Description "ORBIT private device companion and Cloudflare Quick Tunnel" -StartupType Automatic
 Start-Service $Service
-$config = Get-Content $configPath -Raw | ConvertFrom-Json
+
 Write-Host ""
 Write-Host "ORBIT Companion installed and running." -ForegroundColor Green
-Write-Host "Pairing token: $($config.token)" -ForegroundColor Yellow
-Write-Host "Config file: $configPath"
-if (Get-Command tailscale -ErrorAction SilentlyContinue) {
-    Write-Host "To enable private HTTPS access, run: tailscale serve --bg 8765" -ForegroundColor Cyan
-} else {
-    Write-Host "Install Tailscale on this PC and iPhone, then run: tailscale serve --bg 8765"
-}
-Write-Host "Use the HTTPS .ts.net address shown by Tailscale Serve in the ORBIT app."
+Write-Host "Stable relay: $RelayUrl"
+Write-Host "Pairing token: $pairingToken" -ForegroundColor Yellow
+Write-Host "Token also stored in $configPath"
+Write-Host "The service starts automatically with Windows and reconnects its Quick Tunnel."
