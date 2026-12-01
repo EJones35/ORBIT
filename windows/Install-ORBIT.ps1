@@ -1,4 +1,4 @@
-#requires -RunAsAdministrator
+﻿#requires -RunAsAdministrator
 $ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $Project = Join-Path $Root "ORBIT.Companion"
@@ -29,7 +29,7 @@ if (-not $existing -or [string]::IsNullOrWhiteSpace($existing.token)) {
 $cloudflared = Join-Path $Install "cloudflared.exe"
 if (-not (Test-Path $cloudflared)) {
     Write-Host "Downloading Cloudflare Tunnel client..."
-    Invoke-WebRequest -Uri "https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-windows-amd64.exe" -OutFile $cloudflared
+    Invoke-WebRequest -Uri "https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-windows-amd64.exe" -UseBasicParsing -OutFile $cloudflared
 }
 @{
     token = $pairingToken
@@ -58,3 +58,4 @@ Write-Host "Stable relay: $RelayUrl"
 Write-Host "Pairing token: $pairingToken" -ForegroundColor Yellow
 Write-Host "Token also stored in $configPath"
 Write-Host "The service starts automatically with Windows and reconnects its Quick Tunnel."
+
