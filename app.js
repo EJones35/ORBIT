@@ -1,6 +1,7 @@
 const $=s=>document.querySelector(s);
 const RELAY_URL="https://orbit-relay.scratchdb.workers.dev";
-const state={url:localStorage.getItem("orbit.url")||RELAY_URL,token:localStorage.getItem("orbit.token")||"",system:null};
+const savedUrl=localStorage.getItem("orbit.url");
+const state={url:savedUrl===RELAY_URL?savedUrl:RELAY_URL,token:localStorage.getItem("orbit.token")||"",system:null};
 const pages=["home","actions","system","media","empty-epsilon","settings"];
 function navigate(page){if(!pages.includes(page))return;document.querySelectorAll(".page").forEach(e=>e.classList.toggle("active",e.id==="page-"+page));document.querySelectorAll(".nav-item").forEach(e=>e.classList.toggle("active",e.dataset.page===page));history.replaceState(null,"","#"+page);if(page==="system")refreshSystem();}
 function toast(t){const e=$("#toast");e.textContent=t;e.classList.add("show");setTimeout(()=>e.classList.remove("show"),2400);}
